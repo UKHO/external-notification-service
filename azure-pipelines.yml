@@ -65,7 +65,7 @@ resources:
     type: github
     endpoint: ukho
     name: ukho/devops-trigger-adds-autotest-pipeline
-    ref: refs/heads/main 
+    ref: refs/heads/feature/320340-update-autotest-pipeline-for-s57/s100-tests 
 
 stages:
   - stage: VulnerabilityChecks
@@ -85,28 +85,28 @@ stages:
       parameters:
         DotNetVersion: $(DotNetSdkVersion)
 
-  - stage: Devdeploy
-    dependsOn:
-    - VulnerabilityChecks
-    - BuildTestPublish
-    displayName: "Devdeploy (inc terraform, webapp deploy)"
-    jobs:
-    - template: Deployment/templates/app-deploy.yml
-      parameters:
-        ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
-        AzureEnvironment: "Ens-Dev"
-        ShortName: "Dev"
-        ApimShortName: "NonLive"
-        AzureSubscriptionVersion: "Dev - A.008.02"
-        RunFunctionalTests: true
-        Container: ${{variables.Container}}
+  # - stage: Devdeploy
+  #   dependsOn:
+  #   - VulnerabilityChecks
+  #   - BuildTestPublish
+  #   displayName: "Devdeploy (inc terraform, webapp deploy)"
+  #   jobs:
+  #   - template: Deployment/templates/app-deploy.yml
+  #     parameters:
+  #       ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
+  #       AzureEnvironment: "Ens-Dev"
+  #       ShortName: "Dev"
+  #       ApimShortName: "NonLive"
+  #       AzureSubscriptionVersion: "Dev - A.008.02"
+  #       RunFunctionalTests: true
+  #       Container: ${{variables.Container}}
 
 
   - stage: IATDeploy
-    dependsOn:
-    - DevDeploy
+    # dependsOn:
+    # - DevDeploy
     displayName: "IATDeploy (inc terraform, webapp deploy)"
-    condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
+    # condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
     jobs:
     - template: Deployment/templates/app-deploy.yml
       parameters:
@@ -120,26 +120,26 @@ stages:
         RunAddsTests: 'IAT'
 
 
-  - stage: PreProdDeploy
-    dependsOn:
-    - IATDeploy
-    displayName: "PreProdDeploy (inc terraform, webapp deploy)"
-    condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
-    jobs:
-    - template: Deployment/templates/app-deploy.yml
-      parameters:
-        ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
-        AzureEnvironment: "Ens-Pre"
-        ShortName: "Pre"
-        ApimShortName: "NonLive"
-        AzureSubscriptionVersion: "PRE- A.011.08"
-        RunFunctionalTests: false
-        Container: ${{variables.Container}}      
+  # - stage: PreProdDeploy
+  #   dependsOn:
+  #   - IATDeploy
+  #   displayName: "PreProdDeploy (inc terraform, webapp deploy)"
+  #   condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
+  #   jobs:
+  #   - template: Deployment/templates/app-deploy.yml
+  #     parameters:
+  #       ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
+  #       AzureEnvironment: "Ens-Pre"
+  #       ShortName: "Pre"
+  #       ApimShortName: "NonLive"
+  #       AzureSubscriptionVersion: "PRE- A.011.08"
+  #       RunFunctionalTests: false
+  #       Container: ${{variables.Container}}      
   
 
   - stage: IATvNextDeploy
-    dependsOn:
-    - DevDeploy
+    # dependsOn:
+    # - DevDeploy
     displayName: "IATvNextDeploy (inc terraform, webapp deploy)"
     condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/develop'),startsWith(variables['Build.SourceBranch'], 'refs/heads/dev/')))
     jobs:
@@ -155,87 +155,87 @@ stages:
         RunAddsTests: 'vNextIAT'
 
   
-  - stage: E2EvNextDeploy
-    dependsOn:
-    - IATvNextDeploy
-    displayName: E2EvNextDeploy (inc terraform, webapp deploy)
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-    jobs:
-    - template: Deployment/templates/app-deploy.yml
-      parameters:
-        ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
-        AzureEnvironment: "Ens-E2EvNext"
-        ShortName: "E2EvNext"
-        ApimShortName: "NonLive"
-        AzureSubscriptionVersion: "vNext E2E - A.011.08"
-        RunFunctionalTests: false
-        Container: ${{variables.Container}}
+  # - stage: E2EvNextDeploy
+  #   dependsOn:
+  #   - IATvNextDeploy
+  #   displayName: E2EvNextDeploy (inc terraform, webapp deploy)
+  #   condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+  #   jobs:
+  #   - template: Deployment/templates/app-deploy.yml
+  #     parameters:
+  #       ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
+  #       AzureEnvironment: "Ens-E2EvNext"
+  #       ShortName: "E2EvNext"
+  #       ApimShortName: "NonLive"
+  #       AzureSubscriptionVersion: "vNext E2E - A.011.08"
+  #       RunFunctionalTests: false
+  #       Container: ${{variables.Container}}
       
 
-  - stage: Livedeploy
-    dependsOn:
-      - PreProdDeploy
-    displayName: Livedeploy (inc terraform, webapp deploy)
-    condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
-    jobs:
-      - deployment: LiveDeployApp
-        displayName: Live - deploy terraform and dotnet App
-        environment: "Ens-Live"
-        pool: $(DeploymentPool)
-        container: ${{variables.Container}}
-        workspace:
-          clean: all
-        variables:
-          - group: "ENS-Live-TF-Variables"
-          - group: "ENS-Live-Variables"
-          - name: "D365AuthConfiguration.TenantId"
-            value: $(EXTERNAL-NOTIFICATION-SERVICE-APIM-CLIENT-TENANT-ID)
-          - name: "D365AuthConfiguration.ClientId"
-            value: $(EXTERNAL-NOTIFICATION-SERVICE-APIM-CLIENT-CLIENT-ID)
-          - name: "D365AuthConfiguration.ClientSecret"
-            value: $(EXTERNAL-NOTIFICATION-SERVICE-APIM-CLIENT-SECRET-VALUE)
-          - name: "EnsAuthConfiguration.ClientId"
-            value: $(EXTERNAL-NOTIFICATION-SERVICE-APP-REGISTRATION-CLIENT-ID)
-          - name: "EnsAuthConfiguration.TenantId"
-            value: $(EXTERNAL-NOTIFICATION-SERVICE-APP-REGISTRATION-TENANT-ID)
-          - name: "ElasticAPM.ApiKey"
-            value: $(elasticAPM-ApiKey)
-          - name: "ElasticAPM.Environment"
-            value: $(elasticAPM-Environment)
-          - name: "ElasticAPM.ServerURL"
-            value: $(elasticAPM-ServerURL)
-          - name: "ElasticAPM.ServiceName"
-            value: $(elasticAPM-ServiceName)
-          - name: "ElasticAPM.WebJobServiceName"
-            value: $(elasticAPM-WebJobServiceName)
-          - name: "ElasticAPM.CloudId"
-            value: $(elasticAPM-CloudId)
-          - name: "ElasticAPM.IndexName"
-            value: $(elasticAPM-IndexName)
-          - name: "ElasticAPM.ADDSApiKey"
-            value: $(elasticAPM-ADDSApiKey)
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - template: Deployment/templates/continuous-deployment.yml
-                  parameters:
-                    ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
-                    AzureSubscription: "External Notification Service Live - A.008.02"
+  # - stage: Livedeploy
+  #   dependsOn:
+  #     - PreProdDeploy
+  #   displayName: Livedeploy (inc terraform, webapp deploy)
+  #   condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'),startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
+  #   jobs:
+  #     - deployment: LiveDeployApp
+  #       displayName: Live - deploy terraform and dotnet App
+  #       environment: "Ens-Live"
+  #       pool: $(DeploymentPool)
+  #       container: ${{variables.Container}}
+  #       workspace:
+  #         clean: all
+  #       variables:
+  #         - group: "ENS-Live-TF-Variables"
+  #         - group: "ENS-Live-Variables"
+  #         - name: "D365AuthConfiguration.TenantId"
+  #           value: $(EXTERNAL-NOTIFICATION-SERVICE-APIM-CLIENT-TENANT-ID)
+  #         - name: "D365AuthConfiguration.ClientId"
+  #           value: $(EXTERNAL-NOTIFICATION-SERVICE-APIM-CLIENT-CLIENT-ID)
+  #         - name: "D365AuthConfiguration.ClientSecret"
+  #           value: $(EXTERNAL-NOTIFICATION-SERVICE-APIM-CLIENT-SECRET-VALUE)
+  #         - name: "EnsAuthConfiguration.ClientId"
+  #           value: $(EXTERNAL-NOTIFICATION-SERVICE-APP-REGISTRATION-CLIENT-ID)
+  #         - name: "EnsAuthConfiguration.TenantId"
+  #           value: $(EXTERNAL-NOTIFICATION-SERVICE-APP-REGISTRATION-TENANT-ID)
+  #         - name: "ElasticAPM.ApiKey"
+  #           value: $(elasticAPM-ApiKey)
+  #         - name: "ElasticAPM.Environment"
+  #           value: $(elasticAPM-Environment)
+  #         - name: "ElasticAPM.ServerURL"
+  #           value: $(elasticAPM-ServerURL)
+  #         - name: "ElasticAPM.ServiceName"
+  #           value: $(elasticAPM-ServiceName)
+  #         - name: "ElasticAPM.WebJobServiceName"
+  #           value: $(elasticAPM-WebJobServiceName)
+  #         - name: "ElasticAPM.CloudId"
+  #           value: $(elasticAPM-CloudId)
+  #         - name: "ElasticAPM.IndexName"
+  #           value: $(elasticAPM-IndexName)
+  #         - name: "ElasticAPM.ADDSApiKey"
+  #           value: $(elasticAPM-ADDSApiKey)
+  #       strategy:
+  #         runOnce:
+  #           deploy:
+  #             steps:
+  #               - template: Deployment/templates/continuous-deployment.yml
+  #                 parameters:
+  #                   ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
+  #                   AzureSubscription: "External Notification Service Live - A.008.02"
 
-                - template: Deployment/templates/continuous-deployment-apim.yml
-                  parameters:
-                    ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
-                    AzureSubscription: "UKHO-APIM-SOLAS-Live"
-                    TerraformKeyVault: $(APIM_TERRAFORM_KEYVAULT)
-                    APIMResourceGroup: $(APIM_RESOURCE_GROUP_NAME)
-                    APIMServiceInstance: $(APIM_SERVICE_NAME)
-                    tfstateStorageAccountName: $(APIM_TFSTATE_STORAGE_ACCOUNT_NAME)
+  #               - template: Deployment/templates/continuous-deployment-apim.yml
+  #                 parameters:
+  #                   ContinueEvenIfResourcesAreGettingDestroyed: ${{ parameters.ContinueEvenIfResourcesAreGettingDestroyed }}
+  #                   AzureSubscription: "UKHO-APIM-SOLAS-Live"
+  #                   TerraformKeyVault: $(APIM_TERRAFORM_KEYVAULT)
+  #                   APIMResourceGroup: $(APIM_RESOURCE_GROUP_NAME)
+  #                   APIMServiceInstance: $(APIM_SERVICE_NAME)
+  #                   tfstateStorageAccountName: $(APIM_TFSTATE_STORAGE_ACCOUNT_NAME)
 
-      - job: PostDeploymentActions
-        dependsOn:
-        - LiveDeployApp
-        pool: $(WindowsPool1)
-        displayName: Post Deployment Actions
-        steps:
-          - template: Deployment/templates/retain-pipeline.yml
+  #     - job: PostDeploymentActions
+  #       dependsOn:
+  #       - LiveDeployApp
+  #       pool: $(WindowsPool1)
+  #       displayName: Post Deployment Actions
+  #       steps:
+  #         - template: Deployment/templates/retain-pipeline.yml
