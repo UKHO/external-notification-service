@@ -29,6 +29,10 @@ parameters:
     - 'skip'
     - 'vNextIAT'
     - 'IAT'
+  -  name: deployedService
+     type: string
+     default: 'ENS'
+
 
 jobs:
   - deployment: ${{ upper(parameters.ShortName) }}DeployApp
@@ -80,5 +84,6 @@ jobs:
       parameters:
         serviceConnection: 'addse2eauto Test - A.011.13'
         environment: ${{ parameters.RunAddsTests }}
+        deployedService: ${{ parameters.deployedService }}
         dependsOn:
         - ${{ upper(parameters.ShortName) }}DeployApp
