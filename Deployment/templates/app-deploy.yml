@@ -29,9 +29,9 @@ parameters:
     - 'skip'
     - 'vNextIAT'
     - 'IAT'
-  -  name: deployedService
-     type: string
-     default: 'ENS'
+  - name: deployedService
+    type: string
+    default: 'ENS'
 
 
 jobs:
